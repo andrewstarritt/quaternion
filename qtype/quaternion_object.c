@@ -39,6 +39,8 @@
 
 #include "quaternion_object.h"
 #include "quaternion_utilities.h"
+#include <float.h>
+#include <math.h>
 #include <structmember.h>
 #include <string.h>
 
@@ -746,8 +748,18 @@ quaternion_angle(PyObject *self)
     */
    static const double wiggle = 1.000000001;
    if (q.w >= -wiggle && q.w <= +wiggle) {
-      double w = q.w < -1.0 ? -1.0 : (q.w > +1.0 ? +1.0 : q.w);
-      angle = acos (w) * 2.0;
+      /* A rotation's vector part retains the sine of the half angle
+       * even when the cosine rounds to 1 or -1.
+       */
+      double s = hypot (hypot (q.x, q.y), q.z);
+      if (s > 0.0 && fabs (q.w) <= 1.0 &&
+          fabs (hypot (q.w, s) - 1.0) <= 8.0 * DBL_EPSILON) {
+         angle = atan2 (s, q.w) * 2.0;
+      } else {
+         /* Keep the old result for scalars, clamped and non-unit inputs. */
+         double w = q.w < -1.0 ? -1.0 : (q.w > +1.0 ? +1.0 : q.w);
+         angle = acos (w) * 2.0;
+      }
    } else {
       PyErr_Format(PyExc_ValueError,
                    "rotation_angle() math domain error");
