@@ -291,6 +291,22 @@ def test_rotation4():
     print()
 
 
+def test_rotation_angle_near_endpoints():
+    print("test_rotation_angle_near_endpoints")
+    for angle in (1.0e-8, tau - 1.0e-8):
+        q = Qn(angle=angle, axis=(1, -2, 3))
+        assert abs(q.angle() - angle) < 1.0e-15
+
+
+def test_rotation_angle_scalar_limits():
+    print("test_rotation_angle_scalar_limits")
+    for sign in (1., -1.):
+        w = sign * (1. - 2.**-53)
+        assert Qn(w).angle() == 2. * math.acos(w)
+        w = sign * (1. + 2.**-52)
+        assert Qn(w, 1.e-8, 0., 0.).angle() == 2. * math.acos(sign)
+
+
 def test_rotation5():
     print("test_rotation5")
     # Choose quazi random rotation matrix
@@ -361,6 +377,8 @@ if __name__ == "__main__":
     test_rotation2()
     test_rotation3()
     test_rotation4()
+    test_rotation_angle_near_endpoints()
+    test_rotation_angle_scalar_limits()
     test_rotation5()
     test_rotation6()
 
